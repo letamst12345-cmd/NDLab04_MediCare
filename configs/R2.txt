@@ -1,0 +1,81 @@
+
+! ==========================================
+! MEDICARE NETWORK - ROUTER R2
+! Central Router - NAT/PAT - Internet Gateway
+! ==========================================
+
+hostname R2
+no ip domain-lookup
+
+! WAN to ISP
+interface GigabitEthernet0/0
+ description WAN_TO_ISP
+ ip address 203.0.113.10 255.255.255.252
+ ip nat outside
+ no shutdown
+
+! WAN to R1
+interface GigabitEthernet0/1
+ description WAN_TO_R1
+ ip address 10.1.12.2 255.255.255.252
+ ip nat inside
+ no shutdown
+
+! WAN to R4
+interface GigabitEthernet0/2
+ description WAN_TO_R4
+ ip address 10.1.24.1 255.255.255.252
+ ip nat inside
+ no shutdown
+
+! DHCP exclusions
+ip dhcp excluded-address 172.22.1.1 172.22.1.20
+
+! DHCP for Clinic B
+ip dhcp pool CLINIC-B
+ network 172.22.1.0 255.255.255.0
+ default-router 172.22.1.1
+ dns-server 172.20.30.10
+
+! RIP Routing
+router rip
+ version 2
+ no auto-summary
+ network 10.0.0.0
+ network 172.20.0.0
+ network 172.21.0.0
+ network 172.22.0.0
+ network 203.0.113.0
+
+! OSPF Routing
+router ospf 10
+ router-id 2.2.2.2
+ log-adjacency-changes
+ auto-cost reference-bandwidth 1000
+ network 10.1.12.0 0.0.0.3 area 0
+ network 10.1.24.0 0.0.0.3 area 0
+ network 203.0.113.8 0.0.0.3 area 0
+ default-information originate
+
+! Default route to ISP
+ip route 0.0.0.0 0.0.0.0 203.0.113.9
+
+! NAT ACL for Reception and Doctors
+access-list 1 permit 172.20.10.0 0.0.0.127
+access-list 1 permit 172.20.20.0 0.0.0.63
+
+! PAT for Reception and Doctors
+ip nat inside source list 1 interface GigabitEthernet0/0 overload
+
+! NAT ACL for Clinic A and Clinic B
+access-list 2 permit 172.21.1.0 0.0.0.255
+access-list 2 permit 172.22.1.0 0.0.0.255
+
+! NAT Pool for Clinics
+ip nat pool CLINIC-PUBLIC 198.51.100.18 198.51.100.18 netmask 255.255.255.240
+ip nat inside source list 2 pool CLINIC-PUBLIC overload
+
+! Static NAT - Internal Web Server
+ip nat inside source static tcp 172.20.30.10 80 198.51.100.20 80
+
+end

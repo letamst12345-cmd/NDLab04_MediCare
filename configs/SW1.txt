@@ -1,0 +1,76 @@
+
+! ==========================================
+! MEDICARE NETWORK - SWITCH SW1
+! CORE ACCESS SWITCH - VLAN & TRUNK
+! ==========================================
+
+hostname SW1
+no ip domain-lookup
+
+! Create VLANs
+vlan 10
+ name RECEPTION
+exit
+
+vlan 20
+ name DOCTORS
+exit
+
+vlan 30
+ name SERVERS
+exit
+
+vlan 99
+ name MANAGEMENT
+exit
+
+vlan 999
+ name NATIVE
+exit
+
+! Management SVI
+interface vlan 99
+ ip address 172.20.99.11 255.255.255.240
+ no shutdown
+
+! Default Gateway
+ip default-gateway 172.20.99.1
+
+! Reception PCs - VLAN 10
+interface range FastEthernet0/1-8
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+ no shutdown
+
+! Doctors PCs - VLAN 20
+interface range FastEthernet0/9-16
+ switchport mode access
+ switchport access vlan 20
+ spanning-tree portfast
+ no shutdown
+
+! Servers - VLAN 30
+interface range FastEthernet0/17-20
+ switchport mode access
+ switchport access vlan 30
+ spanning-tree portfast
+ no shutdown
+
+! Trunk to R1
+interface GigabitEthernet0/1
+ description TRUNK_TO_R1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99,999
+ switchport nonegotiate
+ no shutdown
+
+! Unused ports
+interface range FastEthernet0/21-24
+ shutdown
+
+interface GigabitEthernet0/2
+ shutdown
+
+end

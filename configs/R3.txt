@@ -1,0 +1,49 @@
+
+! ==========================================
+! MEDICARE NETWORK - ROUTER R3
+! Clinic A - DHCP Relay - RIP - OSPF
+! ==========================================
+
+hostname R3
+no ip domain-lookup
+
+! LAN - Clinic A
+interface GigabitEthernet0/0
+ description LAN_CLINIC_A
+ ip address 172.21.1.1 255.255.255.0
+ ip helper-address 172.20.99.1
+ no shutdown
+
+! WAN to R4
+interface GigabitEthernet0/1
+ description WAN_TO_R4
+ ip address 10.1.34.1 255.255.255.252
+ no shutdown
+
+! WAN to R1
+interface GigabitEthernet0/2
+ description WAN_TO_R1
+ bandwidth 100000
+ ip address 10.1.13.2 255.255.255.252
+ no shutdown
+
+! RIP Routing
+router rip
+ version 2
+ no auto-summary
+ network 10.0.0.0
+ network 172.20.0.0
+ network 172.21.0.0
+ network 172.22.0.0
+
+! OSPF Routing
+router ospf 10
+ router-id 3.3.3.3
+ log-adjacency-changes
+ auto-cost reference-bandwidth 1000
+ passive-interface GigabitEthernet0/0
+ network 10.1.13.0 0.0.0.3 area 0
+ network 10.1.34.0 0.0.0.3 area 0
+ network 172.21.1.0 0.0.0.255 area 0
+
+end
